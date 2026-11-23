@@ -1,0 +1,195 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Text, View } from 'react-native';
+
+import { Icon } from '@/components/Icon';
+import { OrdersAndNotes } from '@/components/OrdersAndNotes';
+import { Screen } from '@/components/Screen';
+import { shareReminder } from '@/components/share';
+import { Avatar, Badge, Button, Card, Divider, ProgressBar, SectionHeader, toneForStatus, useText } from '@/components/ui';
+import { useStore, type SaleView } from '@/data/store';
+import { formatRelative, formatShort } from '@/domain/dates';
+import { formatMoney } from '@/domain/money';
+import { FREQUENCY_EVERY, METHOD_LABEL } from '@/domain/sales';
+import { makeStyles, space, useColors } from '@/theme';
+
+const STATUS_LABEL = { PENDING: 'AL DÍA', OVERDUE: 'ATRASADA', PAID: 'PAGADA' } as const;
+
+export default function CustomerScreen() {
+  const router = useRouter();
+  const colors = useColors();
+  const styles = useStyles();
+  const text = useText();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { customers, sales, payments, today, agenda } = useStore();
+  const customer = customers.find((c) => c.id === id);
+  if (!customer) return null;
+
+  const mine = sales.filter((s) => s.customer.id === id);
+  const active = mine.filter((s) => s.state.status !== 'PAID');
+  const paidOff = mine.filter((s) => s.state.status === 'PAID');
+  const overdue = active.filter((s) => s.state.status === 'OVERDUE');
+  const worst = overdue.sort((a, b) => b.state.daysOverdue - a.state.daysOverdue)[0];
+  const balance = active.reduce((sum, s) => sum + s.state.balance, 0);
+  const tone = worst ? 'overdue' : active.length ? 'primary' : 'paid';
+
+  // Timeline: payments and sales, newest first.
+  const saleIds = new Set(mine.map((s) => s.sale.id));
+  const events = [
+    ...payments.filter((p) => saleIds.has(p.saleId)).map((p) => ({
+      key: p.id, date: p.date, title: `Te pagó · ${METHOD_LABEL[p.method]}`, amount: `−${formatMoney(p.amount)}`, kind: 'payment' as const,
+    })),
+    ...mine.map((s) => ({
+      key: `sale-${s.sale.id}`, date: s.sale.createdAt,
+      title: `Le vendiste ${s.sale.items.length} ${s.sale.items.length === 1 ? 'prenda' : 'prendas'}`,
+      amount: formatMoney(s.state.total), kind: 'sale' as const,
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date) || (a.kind === 'payment' ? -1 : 1));
+
+  const openPayment = (view: SaleView) => router.push({ pathname: '/abono/[saleId]', params: { saleId: view.sale.id } });
+
+  return (
+    <>
+      <Stack.Screen options={{ title: customer.name }} />
+      <Screen withHeader>
+        <View style={styles.profile}>
+          <Avatar name={customer.name} tone={tone} size={72} />
+          <Text style={styles.name}>{customer.name}</Text>
+          {agenda.some((a) => a.movedAt && a.customerId === customer.id) && (
+            <View style={styles.fromAgenda} accessible accessibilityLabel="Pasado de agenda a clienta">
+              <View style={styles.agendaDot} />
+              <Text style={styles.fromAgendaText}>Pasado de agenda a clienta</Text>
+            </View>
+          )}
+          <Text style={text.small}>
+            {active.length ? `Te debe ${formatMoney(balance)}` : 'No te debe nada'}
+          </Text>
+          {active[0] && (
+            <Button label="Mandarle recordatorio" icon="message" variant="secondary" onPress={() => shareReminder(worst ?? active[0])}
+              style={{ marginTop: space.sm, minHeight: 46, borderRadius: 23 }} />
+          )}
+        </View>
+
+        {worst && (
+          <View accessibilityRole="alert" style={styles.alert}>
+            <Icon name="alert" size={22} color={colors.overdueStrong} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.alertTitle}>
+                Va {worst.state.daysOverdue} {worst.state.daysOverdue === 1 ? 'día' : 'días'} atrasada
+              </Text>
+              <Text style={styles.alertBody}>
+                Te debe {formatMoney(worst.state.amountDueNow)} desde el {formatShort(worst.state.nextDueDate!)}
+              </Text>
+            </View>
+          </View>
+        )}
+
+        <OrdersAndNotes customerId={customer.id} firstName={customer.name.split(' ')[0]} />
+
+        {active.map((view) => (
+          <SaleCard key={view.sale.id} view={view} today={today} onPay={() => openPayment(view)} />
+        ))}
+
+        {paidOff.length > 0 && (
+          <View style={{ gap: space.md }}>
+            <SectionHeader title="Ya pagadas" />
+            {paidOff.map((view) => <SaleCard key={view.sale.id} view={view} today={today} />)}
+          </View>
+        )}
+
+        <View>
+          <SectionHeader title="Movimientos" />
+          <Card padded={false}>
+            {events.map((event, i) => (
+              <View key={event.key}>
+                {i > 0 && <Divider />}
+                <View style={styles.event}>
+                  <View style={[styles.dot, { backgroundColor: event.kind === 'payment' ? colors.paidText : colors.primary }]} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={text.bodyStrong}>{event.title}</Text>
+                    <Text style={text.small}>{formatRelative(event.date, today)}</Text>
+                  </View>
+                  <Text style={[text.bodyStrong, event.kind === 'payment' && { color: colors.paidText }]}>{event.amount}</Text>
+                </View>
+              </View>
+            ))}
+          </Card>
+        </View>
+      </Screen>
+    </>
+  );
+}
+
+function SaleCard({ view, today, onPay }: { view: SaleView; today: string; onPay?: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const text = useText();
+  const { sale, state } = view;
+  const tone = toneForStatus(state.status, state.nextDueDate === today);
+  return (
+    <Card style={{ gap: space.lg }}>
+      <View style={styles.saleTop}>
+        <Text style={text.caps}>VENTA · {formatShort(sale.createdAt).toUpperCase()}</Text>
+        <Badge tone={tone} label={STATUS_LABEL[state.status]} />
+      </View>
+      <View style={{ gap: space.sm }}>
+        {sale.items.map((item, i) => (
+          <View key={i} style={styles.item}>
+            <View style={{ flex: 1 }}>
+              <Text style={text.bodyStrong}>{item.garment}{item.quantity > 1 ? ` ×${item.quantity}` : ''}</Text>
+              <Text style={text.small}>Talla {item.size} · {item.color}</Text>
+            </View>
+            <Text style={text.body}>{formatMoney(item.unitPrice * item.quantity)}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={styles.totals}>
+        <Amount label="Total" value={formatMoney(state.total)} />
+        <Amount label="Ya pagó" value={formatMoney(state.paid)} />
+        <Amount label="Le falta" value={formatMoney(state.balance)} color={state.status === 'OVERDUE' ? colors.overdueText : undefined} />
+      </View>
+      <View style={{ gap: 6 }}>
+        <ProgressBar height={6} value={state.installmentsPaid / state.installmentCount}
+          label={`Lleva ${state.installmentsPaid} de ${state.installmentCount} pagos`} />
+        <Text style={text.small}>
+          Lleva {state.installmentsPaid} de {state.installmentCount} pagos · {formatMoney(sale.installment)} {FREQUENCY_EVERY[sale.frequency]}
+          {state.nextDueDate ? ` · le toca ${formatRelative(state.nextDueDate, today)}` : ''}
+        </Text>
+      </View>
+      {onPay && <Button label="Me pagó" onPress={onPay} />}
+    </Card>
+  );
+}
+
+function Amount({ label, value, color }: { label: string; value: string; color?: string }) {
+  const styles = useStyles();
+  const text = useText();
+  return (
+    <View style={{ flex: 1, gap: 2 }}>
+      <Text style={text.small}>{label}</Text>
+      <Text style={[styles.amountValue, color ? { color } : null]}>{value}</Text>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  profile: { alignItems: 'center', gap: space.sm },
+  fromAgenda: {
+    flexDirection: 'row', alignItems: 'center', gap: space.sm,
+    paddingVertical: 6, paddingHorizontal: space.md, borderRadius: 999, backgroundColor: colors.agendaSoft,
+  },
+  agendaDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.agenda },
+  fromAgendaText: { fontSize: 14, fontWeight: '700', color: colors.agendaText },
+  name: { fontSize: 24, fontWeight: '700', color: colors.ink },
+  alert: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg,
+    borderRadius: 16, backgroundColor: colors.overdueSoft,
+  },
+  alertTitle: { fontSize: 16, fontWeight: '700', color: colors.overdueStrong },
+  alertBody: { fontSize: 15, color: colors.overdueStrong },
+  saleTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  totals: { flexDirection: 'row', gap: space.sm },
+  amountValue: { fontSize: 19, fontWeight: '700', color: colors.ink },
+  event: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+}));
