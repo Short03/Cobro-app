@@ -20,7 +20,7 @@ export default function CustomerScreen() {
   const styles = useStyles();
   const text = useText();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { customers, sales, payments, today, agenda } = useStore();
+  const { customers, sales, payments, today, agenda, features } = useStore();
   const customer = customers.find((c) => c.id === id);
   if (!customer) return null;
 
@@ -83,7 +83,7 @@ export default function CustomerScreen() {
           </View>
         )}
 
-        <OrdersAndNotes customerId={customer.id} firstName={customer.name.split(' ')[0]} />
+        {features.orders && <OrdersAndNotes customerId={customer.id} firstName={customer.name.split(' ')[0]} />}
 
         {active.map((view) => (
           <SaleCard key={view.sale.id} view={view} today={today} onPay={() => openPayment(view)} />

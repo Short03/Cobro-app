@@ -70,3 +70,20 @@ from `makeStyles((colors) => …)` in `theme.ts`; never hard-code a hex value in
 npx tsc --noEmit
 npx expo lint
 ```
+
+## Connecting to the server
+
+Sign in / create account on the first screen, or "Ver la app con datos de ejemplo" for the demo
+(every feature, nothing saved). With an account, data comes from `fiados-api`:
+
+```bash
+# .env.local (gitignored). On a phone use the computer's LAN IP, not localhost.
+EXPO_PUBLIC_API_URL=http://192.168.1.50:8080
+```
+
+- `src/api/client.ts`: access token in memory, refresh token in the Keychain (`expo-secure-store`),
+  one refresh at a time (two parallel refreshes look like token theft to the server).
+- `src/data/serverStore.tsx`: loads everything once, waits for the server on every action.
+  Payments send a `requestId` created when the payment sheet opens, so a retry never doubles one.
+- The paid version hides Compras and pedidos/notas (`features` in the store); the demo shows them.
+- For the web preview the server needs `CORS_ALLOWED_ORIGINS=http://localhost:8082`.

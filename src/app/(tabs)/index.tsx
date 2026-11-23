@@ -46,7 +46,13 @@ export default function CustomersScreen() {
           style={styles.searchInput} clearButtonMode="while-editing" autoCorrect={false} />
       </View>
       <Card padded={false} style={{ overflow: 'hidden' }}>
-        {rows.length === 0 && <Text style={[text.small, { padding: space.xl, textAlign: 'center' }]}>Sin resultados</Text>}
+        {rows.length === 0 && (
+          <Text style={[text.small, { padding: space.xl, textAlign: 'center', lineHeight: 21 }]}>
+            {customers.length === 0
+              ? 'Aún no tienes clientas. Se agregan solas al guardar tu primera venta.'
+              : 'Sin resultados'}
+          </Text>
+        )}
         {rows.map((row, i) => (
           <View key={row.customer.id}>
             {i > 0 && <Divider inset={70} />}

@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+
+import { errorMessage } from '@/api/errors';
 
 import { Icon } from '@/components/Icon';
 import { Screen } from '@/components/Screen';
@@ -28,6 +30,7 @@ export default function AgendaScreen() {
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [totalText, setTotalText] = useState('');
   const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const total = totalText.trim() ? parseMoney(totalText) : null;
   const totalInvalid = totalText.trim() !== '' && total === null;
@@ -39,10 +42,18 @@ export default function AgendaScreen() {
     ? customers.filter((c) => normalize(c.name).includes(query)).slice(0, 4)
     : [];
 
-  function save() {
-    if (!canSave) return;
-    addAgenda({ name: name.trim(), customerId, total, text: note.trim() });
-    setName(''); setCustomerId(null); setTotalText(''); setNote('');
+  async function save() {
+    if (!canSave || saving) return;
+    setSaving(true);
+    try {
+      await addAgenda({ name: name.trim(), customerId, total, text: note.trim() });
+      setName(''); setCustomerId(null); setTotalText(''); setNote('');
+    } catch (error) {
+      // What she typed stays in the form, so nothing is lost.
+      Alert.alert('No se guardó la nota', errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
   }
 
   const pending = agenda.filter((a) => !a.movedAt).length;
@@ -90,7 +101,7 @@ export default function AgendaScreen() {
             accessibilityLabel="Anotación" style={[styles.input, styles.textArea]} />
         </View>
 
-        <Button label="Guardar en agenda" icon="agenda" disabled={!canSave} onPress={save} />
+        <Button label={saving ? 'Guardando…' : 'Guardar en agenda'} icon="agenda" disabled={!canSave || saving} onPress={save} />
       </Card>
 
       <View style={{ gap: space.md }}>

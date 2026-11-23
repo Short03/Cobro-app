@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { errorMessage } from '@/api/errors';
+import { newRequestId } from '@/api/mappers';
 import { Icon } from '@/components/Icon';
 import { shareReminder } from '@/components/share';
 import { Button, Segmented, useText } from '@/components/ui';
@@ -19,12 +21,16 @@ export default function RegisterPaymentSheet() {
   const styles = useStyles();
   const text = useText();
   const { saleId } = useLocalSearchParams<{ saleId: string }>();
-  const { sales, payments, today, addPayment } = useStore();
+  const { sales, payments, today, addPayment, mode } = useStore();
   const view = sales.find((s) => s.sale.id === saleId);
 
   const [selected, setSelected] = useState<'due' | 'double' | 'all' | 'custom'>('due');
   const [custom, setCustom] = useState('');
   const [method, setMethod] = useState<Method>('CASH');
+  const [saving, setSaving] = useState(false);
+  // One id per time the sheet opens: tapping "Anotar" again after a network error resends the
+  // same id, and the server returns the first payment instead of recording a second one.
+  const [requestId] = useState(newRequestId);
 
   if (!view) return null;
   const { sale, customer, state } = view;
@@ -59,8 +65,13 @@ export default function RegisterPaymentSheet() {
       });
       return;
     }
-    addPayment(sale.id, amount, method);
-    router.back();
+    setSaving(true);
+    addPayment(sale.id, amount, method, requestId)
+      .then(() => router.back())
+      .catch((error) => {
+        setSaving(false);
+        Alert.alert('No se anotó el pago', errorMessage(error));
+      });
   }
 
   return (
@@ -117,7 +128,8 @@ export default function RegisterPaymentSheet() {
           options={[
             { value: 'CASH', label: 'Efectivo' },
             { value: 'TRANSFER', label: 'Transferencia' },
-            { value: 'LINK', label: 'Mandar link' },
+            // Mercado Pago links are a later upgrade; the demo still shows the idea.
+            ...(mode === 'demo' ? [{ value: 'LINK' as const, label: 'Mandar link' }] : []),
           ]}
         />
         {method === 'LINK' && (
@@ -142,9 +154,9 @@ export default function RegisterPaymentSheet() {
 
       <Button
         size="lg"
-        disabled={!valid}
+        disabled={!valid || saving}
         onPress={confirm}
-        label={valid ? `${method === 'LINK' ? 'Mandar link de' : 'Anotar'} ${formatMoney(amount!)}` : 'Escribe cuánto te pagó'}
+        label={saving ? 'Anotando…' : valid ? `${method === 'LINK' ? 'Mandar link de' : 'Anotar'} ${formatMoney(amount!)}` : 'Escribe cuánto te pagó'}
       />
     </ScrollView>
   );

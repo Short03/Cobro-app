@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { useStore } from '@/data/store';
 import { useColors } from '@/theme';
 
 /**
@@ -17,6 +18,7 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabsLayout() {
   const colors = useColors();
+  const { features } = useStore();
   return (
     <Tabs
       screenOptions={{
@@ -31,6 +33,8 @@ export default function TabsLayout() {
       {TABS.map((tab) => (
         <Tabs.Screen key={tab.name} name={tab.name} options={{
           title: tab.title,
+          // Hidden in the paid version (later upgrade), shown in the demo.
+          href: tab.name === 'compras' && !features.purchases ? null : undefined,
           tabBarIcon: ({ color, size }) => <Icon name={tab.icon} color={color} size={size} />,
         }} />
       ))}

@@ -1,43 +1,65 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, Switch, Text, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, useColorScheme, View } from 'react-native';
+
+import { errorMessage } from '@/api/errors';
+import { useSession } from '@/api/session';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Screen } from '@/components/Screen';
-import { Badge, Card, Divider, useText } from '@/components/ui';
+import { Badge, Button, Card, Divider, useText } from '@/components/ui';
 import { useStore } from '@/data/store';
-import { makeStyles, space, useColors } from '@/theme';
+import { makeStyles, radius, space, useColors } from '@/theme';
 
 export default function SettingsScreen() {
-  const { resetDemo } = useStore();
+  const { resetDemo, account, mode } = useStore();
+  const { signOut, deleteAccount } = useSession();
+  const [deleting, setDeleting] = useState(false);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const colors = useColors();
   const scheme = useColorScheme();
+  const text = useText();
+  const styles = useStyles();
   const [dailySummary, setDailySummary] = useState(true);
   const [paymentReceived, setPaymentReceived] = useState(true);
 
-  function confirmDelete() {
-    Alert.alert(
-      'Eliminar cuenta',
-      'Se borrarán tu cuenta, tus clientas, ventas y pagos. Esta acción no se puede deshacer.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => Alert.alert('Demo', 'En la versión final aquí se pide la contraseña y se elimina la cuenta.'),
-        },
-      ],
-    );
+  function confirmSignOut() {
+    if (mode === 'demo') {
+      signOut();
+      return;
+    }
+    Alert.alert('Cerrar sesión', 'Tus datos quedan guardados. Para volver, entra con tu correo y contraseña.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Cerrar sesión', onPress: () => { signOut(); } },
+    ]);
+  }
+
+  /** Apple requires deleting the account from inside the app (guideline 5.1.1(v)). */
+  async function confirmDelete() {
+    setBusy(true);
+    setDeleteError(null);
+    try {
+      await deleteAccount(password);
+    } catch (error) {
+      setDeleteError(errorMessage(error));
+      setBusy(false);
+    }
   }
 
   return (
     <Screen withHeader>
 
       <Group title="NEGOCIO">
-        <Row label="Nombre" value="hilo" />
+        <Row label="Nombre" value={account.businessName} />
         <Divider inset={space.lg} />
         <Row label="Moneda" value="MXN" />
-        <Divider inset={space.lg} />
-        <Row label="Mercado Pago"><Badge tone="paid" label="Conectado" /></Row>
+        {mode === 'demo' && (
+          <>
+            <Divider inset={space.lg} />
+            <Row label="Mercado Pago"><Badge tone="paid" label="Conectado" /></Row>
+          </>
+        )}
       </Group>
 
       <Group title="PANTALLA" footer="Sigue el modo claro u oscuro de tu iPhone (Ajustes → Pantalla y brillo). El oscuro descansa la vista en turnos de noche.">
@@ -49,29 +71,59 @@ export default function SettingsScreen() {
           <Switch value={dailySummary} onValueChange={setDailySummary} trackColor={{ true: colors.primary }}
             accessibilityLabel="Resumen diario" />
         </Row>
-        <Divider inset={space.lg} />
-        <Row label="Te pagaron" hint="Cuando alguien te paga por link">
-          <Switch value={paymentReceived} onValueChange={setPaymentReceived} trackColor={{ true: colors.primary }}
-            accessibilityLabel="Te pagaron" />
-        </Row>
+        {mode === 'demo' && (
+          <>
+            <Divider inset={space.lg} />
+            <Row label="Te pagaron" hint="Cuando alguien te paga por link">
+              <Switch value={paymentReceived} onValueChange={setPaymentReceived} trackColor={{ true: colors.primary }}
+                accessibilityLabel="Te pagaron" />
+            </Row>
+          </>
+        )}
       </Group>
 
       <Group title="CUENTA" footer="Eliminar la cuenta borra tus clientas, ventas y pagos. No se puede deshacer.">
-        <Row label="Correo" value="dueña@hilo.mx" />
+        <Row label="Correo" value={account.email} />
         <Divider inset={space.lg} />
-        <Action icon="logout" label="Cerrar sesión" color={colors.primaryText}
-          onPress={() => Alert.alert('Demo', 'El inicio de sesión se conecta en la versión final.')} />
-        <Divider inset={space.lg} />
-        <Action icon="trash" label="Eliminar cuenta" color={colors.danger} onPress={confirmDelete} />
+        <Action icon="logout" label={mode === 'demo' ? 'Salir de la demo' : 'Cerrar sesión'} color={colors.primaryText}
+          onPress={confirmSignOut} />
+        {mode === 'server' && (
+          <>
+            <Divider inset={space.lg} />
+            {deleting ? (
+              <View style={{ padding: space.lg, gap: space.md }}>
+                <Text style={text.body}>
+                  Se borrarán tu cuenta, tus clientas, ventas y pagos. No se puede deshacer. Escribe tu contraseña para confirmar.
+                </Text>
+                <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="Contraseña"
+                  placeholderTextColor={colors.placeholder} accessibilityLabel="Contraseña" style={styles.input}
+                  textContentType="password" autoComplete="current-password" />
+                {deleteError && <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15 }}>{deleteError}</Text>}
+                {busy ? <ActivityIndicator color={colors.danger} /> : (
+                  <View style={{ flexDirection: 'row', gap: space.md }}>
+                    <Button label="Cancelar" variant="secondary" style={{ flex: 1 }}
+                      onPress={() => { setDeleting(false); setPassword(''); setDeleteError(null); }} />
+                    <Button label="Eliminar todo" variant="danger" style={{ flex: 1 }} disabled={!password}
+                      onPress={confirmDelete} />
+                  </View>
+                )}
+              </View>
+            ) : (
+              <Action icon="trash" label="Eliminar cuenta" color={colors.danger} onPress={() => setDeleting(true)} />
+            )}
+          </>
+        )}
       </Group>
 
-      <Group title="DEMO" footer="Vuelve a los datos de ejemplo del inicio de la presentación.">
-        <Action icon="reset" label="Restablecer datos de ejemplo" color={colors.primaryText}
-          onPress={() => Alert.alert('Restablecer datos', 'Se perderán las ventas y pagos anotados en esta demo.', [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Restablecer', onPress: resetDemo },
-          ])} />
-      </Group>
+      {resetDemo && (
+        <Group title="DEMO" footer="Vuelve a los datos de ejemplo del inicio de la presentación.">
+          <Action icon="reset" label="Restablecer datos de ejemplo" color={colors.primaryText}
+            onPress={() => Alert.alert('Restablecer datos', 'Se perderán las ventas y pagos anotados en esta demo.', [
+              { text: 'Cancelar', style: 'cancel' },
+              { text: 'Restablecer', onPress: resetDemo },
+            ])} />
+        </Group>
+      )}
     </Screen>
   );
 }
@@ -116,6 +168,10 @@ function Action({ icon, label, color, onPress }: { icon: IconName; label: string
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((colors) => ({
+  input: {
+    minHeight: 50, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.inputBorder, paddingHorizontal: space.md,
+    fontSize: 17, color: colors.ink, backgroundColor: colors.surface,
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 54, paddingVertical: 10 },
 }));

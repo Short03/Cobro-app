@@ -1,5 +1,6 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { useStore } from '@/data/store';
 import { useColors } from '@/theme';
 
 /**
@@ -9,6 +10,7 @@ import { useColors } from '@/theme';
  */
 export default function TabsLayout() {
   const colors = useColors();
+  const { features } = useStore();
   return (
     <NativeTabs tintColor={colors.primaryText}>
       <NativeTabs.Trigger name="index">
@@ -27,7 +29,8 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Ventas</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'tag', selected: 'tag.fill' }} md="sell" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="compras">
+      {/* Purchases and profit are a later upgrade: hidden in the paid version, shown in the demo. */}
+      <NativeTabs.Trigger name="compras" hidden={!features.purchases}>
         <NativeTabs.Trigger.Label>Compras</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'bag', selected: 'bag.fill' }} md="shopping_bag" />
       </NativeTabs.Trigger>

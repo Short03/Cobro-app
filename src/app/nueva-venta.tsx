@@ -1,6 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+
+import { errorMessage } from '@/api/errors';
 
 import { Icon } from '@/components/Icon';
 import { Avatar, Button, Card, Label, Segmented, useText } from '@/components/ui';
@@ -34,7 +36,7 @@ export default function NewSaleScreen() {
   const colors = useColors();
   const styles = useStyles();
   const text = useText();
-  const { customers, addSale, today, available, orders, agenda } = useStore();
+  const { customers, addSale, today, available, orders, agenda, features } = useStore();
   // Coming from "Vender" on a trip: that garment starts selected.
   // Coming from "Ya se lo entregué" on an order: customer and garment come filled in.
   // Coming from "Pasar a clientes" in the agenda: customer (existing or new) comes filled in.
@@ -58,6 +60,7 @@ export default function NewSaleScreen() {
   });
   const [frequency, setFrequency] = useState<Frequency>('SEMI_MONTHLY');
   const [installmentText, setInstallmentText] = useState('');
+  const [saving, setSaving] = useState(false);
   const [firstDue, setFirstDue] = useState<FirstDue>('0');
 
   const draftPrice = parseMoney(draft.price);
@@ -135,12 +138,19 @@ export default function NewSaleScreen() {
   const installmentValid = installment !== null && installment <= total;
   const canSave = customerValid && items.length > 0 && installmentValid;
 
-  function save() {
-    if (!canSave) return;
-    addSale({
-      customer: customerId === 'new' ? { name: newName } : { id: customerId! },
-      items, installment: installment!, frequency, firstDueDate, orderId: order?.id, agendaId: fromAgenda?.id,
-    });
+  async function save() {
+    if (!canSave || saving) return;
+    setSaving(true);
+    try {
+      await addSale({
+        customer: customerId === 'new' ? { name: newName } : { id: customerId! },
+        items, installment: installment!, frequency, firstDueDate, orderId: order?.id, agendaId: fromAgenda?.id,
+      });
+    } catch (error) {
+      setSaving(false);
+      Alert.alert('No se guardó la venta', errorMessage(error));
+      return;
+    }
     // From the agenda she lands on Clientas, where the new customer now is.
     if (fromAgenda) router.dismissTo('/');
     else if (router.canGoBack()) router.back();
@@ -158,7 +168,9 @@ export default function NewSaleScreen() {
               <Text style={styles.agendaTitle}>De tu agenda{fromAgenda.total !== null ? ` · total ${formatMoney(fromAgenda.total)}` : ''}</Text>
             </View>
             {fromAgenda.text !== '' && <Text style={styles.agendaText}>{fromAgenda.text}</Text>}
-            <Text style={text.small}>Elige las prendas y el plan. La anotación se guarda como nota de la clienta.</Text>
+            <Text style={text.small}>Elige las prendas y el plan. {features.orders
+              ? 'La anotación se guarda como nota de la clienta.'
+              : 'La anotación se queda en tu agenda, ligada a la clienta.'}</Text>
           </View>
         )}
         <View>
@@ -281,8 +293,8 @@ export default function NewSaleScreen() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button size="lg" disabled={!canSave} onPress={save}
-          label={total ? `Guardar venta de ${formatMoney(total)}` : 'Guardar venta'} />
+        <Button size="lg" disabled={!canSave || saving} onPress={save}
+          label={saving ? 'Guardando…' : total ? `Guardar venta de ${formatMoney(total)}` : 'Guardar venta'} />
       </View>
     </View>
   );
