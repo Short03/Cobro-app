@@ -7,6 +7,7 @@ import { SessionProvider, useSession, type SessionStatus } from '@/api/session';
 import { Button } from '@/components/ui';
 import { DemoStoreProvider } from '@/data/demoStore';
 import { ServerStoreProvider } from '@/data/serverStore';
+import { ReminderProvider } from '@/notifications/ReminderProvider';
 import { palettes } from '@/theme';
 
 export default function RootLayout() {
@@ -19,8 +20,8 @@ export default function RootLayout() {
 
 /** Real data when signed in, sample data in demo mode, no store on the sign-in screen. */
 function DataFor({ status, children }: { status: SessionStatus; children: ReactNode }) {
-  if (status === 'signedIn') return <ServerStoreProvider>{children}</ServerStoreProvider>;
-  if (status === 'demo') return <DemoStoreProvider>{children}</DemoStoreProvider>;
+  if (status === 'signedIn') return <ServerStoreProvider><ReminderProvider>{children}</ReminderProvider></ServerStoreProvider>;
+  if (status === 'demo') return <DemoStoreProvider><ReminderProvider>{children}</ReminderProvider></DemoStoreProvider>;
   return children;
 }
 

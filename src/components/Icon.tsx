@@ -9,6 +9,7 @@ import { useColors } from '@/theme';
  */
 const ICONS = {
   add: { ios: 'plus', android: 'add' },
+  remove: { ios: 'minus', android: 'remove' },
   message: { ios: 'message.fill', android: 'chat_bubble' },
   close: { ios: 'xmark', android: 'close' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right' },
