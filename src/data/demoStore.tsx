@@ -23,6 +23,7 @@ import { StoreContext, type StoreValue } from './store';
  */
 type Action =
   | { type: 'addPayment'; saleId: string; amount: Cents; method: PaymentMethod; date: LocalDate }
+  | { type: 'voidPayment'; paymentId: string; date: LocalDate }
   | { type: 'addSale'; customer: { id: string } | { name: string }; items: SaleItem[];
       installment: Cents; frequency: Frequency; firstDueDate: LocalDate; date: LocalDate;
       /** Delivering a pending order: it gets linked to the new sale. */
@@ -49,6 +50,15 @@ function reducer(state: DemoData, action: Action): DemoData {
           id: newId('p'), saleId: action.saleId, amount: action.amount, method: action.method, date: action.date,
         }],
       };
+    case 'voidPayment': {
+      const payment = state.payments.find((p) => p.id === action.paymentId);
+      if (!payment) return state;
+      return {
+        ...state,
+        payments: state.payments.filter((p) => p.id !== action.paymentId),
+        voidedPayments: [...state.voidedPayments, { ...payment, voidedOn: action.date }],
+      };
+    }
     case 'addSale': {
       let customers = state.customers;
       let customerId: string;
@@ -122,6 +132,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       today,
       customers: state.customers,
       payments: state.payments,
+      voidedPayments: state.voidedPayments,
       sales,
       trips,
       available,
@@ -133,6 +144,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       account: { email: 'demo@hilo.mx', businessName: 'hilo (demo)' },
       refresh: async () => {},
       addPayment: async (saleId, amount, method) => dispatch({ type: 'addPayment', saleId, amount, method, date: today }),
+      voidPayment: async (paymentId) => dispatch({ type: 'voidPayment', paymentId, date: today }),
       addSale: async (input) => dispatch({ type: 'addSale', ...input, date: today }),
       addTrip: async (trip, items) => dispatch({ type: 'addTrip', trip, items }),
       addAgenda: async (entry) => dispatch({ type: 'addAgenda', entry, date: today }),

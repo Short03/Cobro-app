@@ -9,6 +9,7 @@ export interface DemoData {
   customers: Customer[];
   sales: Sale[];
   payments: Payment[];
+  voidedPayments: Payment[];
   trips: Trip[];
   stock: StockItem[];
   orders: Order[];
@@ -158,5 +159,5 @@ export function buildDemoData(today: LocalDate): DemoData {
       text: 'Quiere otra sudadera gris M para su hermana', createdAt: addDays(today, -1), movedAt: null },
   ];
 
-  return { customers, sales, payments, trips, stock, orders, notes, agenda };
+  return { customers, sales, payments, voidedPayments: [], trips, stock, orders, notes, agenda };
 }

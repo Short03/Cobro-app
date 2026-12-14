@@ -56,7 +56,10 @@ export interface StoreValue {
   account: { email: string; businessName: string };
   today: LocalDate;
   customers: Customer[];
+  /** Payments that count toward balances. */
   payments: Payment[];
+  /** Voided payments: history only, never in a balance. */
+  voidedPayments: Payment[];
   /** Every sale with its customer and computed balance/status. */
   sales: SaleView[];
   /** Pending orders (not delivered yet), oldest first. */
@@ -77,6 +80,8 @@ export interface StoreValue {
    *                  network error can never record the same payment twice
    */
   addPayment: (saleId: string, amount: Cents, method: PaymentMethod, requestId: string) => Promise<void>;
+  /** "Lo anoté mal": the payment stops counting and the balance goes back up. */
+  voidPayment: (paymentId: string) => Promise<void>;
   addSale: (input: NewSale) => Promise<void>;
   addAgenda: (entry: Pick<AgendaEntry, 'name' | 'customerId' | 'total' | 'text'>) => Promise<void>;
   addTrip: (trip: Omit<Trip, 'id'>, items: Omit<StockItem, 'id' | 'tripId'>[]) => Promise<void>;
