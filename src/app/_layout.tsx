@@ -84,6 +84,17 @@ function App() {
               contentStyle: { backgroundColor: colors.surface },
             }}
           />
+          <Stack.Screen
+            name="editar-clienta/[id]"
+            options={{
+              presentation: 'formSheet',
+              headerShown: false,
+              sheetAllowedDetents: [0.9],
+              sheetGrabberVisible: true,
+              sheetCornerRadius: 24,
+              contentStyle: { backgroundColor: colors.surface },
+            }}
+          />
           <Stack.Screen name="nueva-venta" options={{ presentation: 'modal', title: 'Nueva venta' }} />
           <Stack.Screen name="ajustes" options={{ title: 'Ajustes', headerBackTitle: 'Atrás' }} />
           <Stack.Screen name="nueva-compra" options={{ presentation: 'modal', title: 'Nueva compra' }} />

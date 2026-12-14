@@ -7,11 +7,12 @@ import { errorMessage } from '@/api/errors';
 import { Icon } from '@/components/Icon';
 import { OrdersAndNotes } from '@/components/OrdersAndNotes';
 import { Screen } from '@/components/Screen';
-import { shareReminder } from '@/components/share';
+import { openWhatsApp, shareReminder } from '@/components/share';
 import { Avatar, Badge, Button, Card, Divider, ProgressBar, SectionHeader, toneForStatus, useText } from '@/components/ui';
 import { useStore, type SaleView } from '@/data/store';
 import { formatRelative, formatShort } from '@/domain/dates';
 import { formatMoney } from '@/domain/money';
+import { formatPhone } from '@/domain/phone';
 import { FREQUENCY_EVERY, METHOD_LABEL, type Payment } from '@/domain/sales';
 import { makeStyles, space, useColors } from '@/theme';
 
@@ -23,7 +24,7 @@ export default function CustomerScreen() {
   const styles = useStyles();
   const text = useText();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { customers, sales, payments, voidedPayments, voidPayment, today, agenda, features } = useStore();
+  const { customers, sales, payments, voidedPayments, voidPayment, today, agenda, features, account } = useStore();
   const [voiding, setVoiding] = useState<string | null>(null);
   const customer = customers.find((c) => c.id === id);
   if (!customer) return null;
@@ -83,7 +84,15 @@ export default function CustomerScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: customer.name }} />
+      <Stack.Screen options={{
+        title: customer.name,
+        headerRight: () => (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Editar a ${customer.name}`} hitSlop={10}
+            onPress={() => router.push({ pathname: '/editar-clienta/[id]', params: { id: customer.id } })}>
+            <Text style={styles.headerAction}>Editar</Text>
+          </Pressable>
+        ),
+      }} />
       <Screen withHeader>
         <View style={styles.profile}>
           <Avatar name={customer.name} tone={tone} size={72} />
@@ -97,8 +106,20 @@ export default function CustomerScreen() {
           <Text style={text.small}>
             {active.length ? `Te debe ${formatMoney(balance)}` : 'No te debe nada'}
           </Text>
+          {customer.phone ? (
+            <Pressable accessibilityRole="link" accessibilityLabel={`Abrir WhatsApp de ${customer.name}`} hitSlop={8}
+              onPress={() => openWhatsApp(customer.phone!).catch(() => Alert.alert('No se pudo abrir WhatsApp'))}>
+              <Text style={styles.addPhone}>WhatsApp {formatPhone(customer.phone)}</Text>
+            </Pressable>
+          ) : (
+            <Pressable accessibilityRole="button" hitSlop={8}
+              onPress={() => router.push({ pathname: '/editar-clienta/[id]', params: { id: customer.id } })}>
+              <Text style={styles.addPhone}>+ Agregar su WhatsApp</Text>
+            </Pressable>
+          )}
+          {customer.notes ? <Text style={[text.small, styles.notes]}>{customer.notes}</Text> : null}
           {active[0] && (
-            <Button label="Mandarle recordatorio" icon="message" variant="secondary" onPress={() => shareReminder(worst ?? active[0])}
+            <Button label="Mandarle recordatorio" icon="message" variant="secondary" onPress={() => shareReminder(worst ?? active[0], account.businessName)}
               style={{ marginTop: space.sm, minHeight: 46, borderRadius: 23 }} />
           )}
         </View>
@@ -240,6 +261,9 @@ const useStyles = makeStyles((colors) => ({
   agendaDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.agenda },
   fromAgendaText: { fontSize: 14, fontWeight: '700', color: colors.agendaText },
   name: { fontSize: 24, fontWeight: '700', color: colors.ink },
+  headerAction: { fontSize: 17, fontWeight: '600', color: colors.primaryText },
+  addPhone: { fontSize: 15, fontWeight: '600', color: colors.primaryText },
+  notes: { textAlign: 'center', fontStyle: 'italic' },
   alert: {
     flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg,
     borderRadius: 16, backgroundColor: colors.overdueSoft,

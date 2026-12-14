@@ -29,7 +29,7 @@ export interface AgendaDto {
 export interface MeDto { email: string; businessName: string }
 
 export const customerFrom = (dto: CustomerDto): Customer => ({
-  id: dto.id, name: dto.fullName, phone: dto.phone ?? undefined, createdAt: toLocal(dto.createdAt),
+  id: dto.id, name: dto.fullName, phone: dto.phone ?? undefined, notes: dto.notes ?? undefined, createdAt: toLocal(dto.createdAt),
 });
 
 /**

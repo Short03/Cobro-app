@@ -12,7 +12,9 @@ export type PaymentMethod = 'CASH' | 'TRANSFER' | 'GATEWAY';
 export interface Customer {
   id: string;
   name: string;
+  /** E.164 ("+528112345678"); see domain/phone.ts. */
   phone?: string;
+  notes?: string;
   createdAt: LocalDate;
 }
 

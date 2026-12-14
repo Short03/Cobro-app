@@ -17,7 +17,7 @@ export default function HomeScreen() {
   const colors = useColors();
   const styles = useStyles();
   const text = useText();
-  const { sales, today } = useStore();
+  const { sales, today, account } = useStore();
 
   const active = sales.filter((s) => s.state.status !== 'PAID');
   const sold = sales.reduce((sum, s) => sum + s.state.total, 0);
@@ -125,7 +125,7 @@ export default function HomeScreen() {
               </View>
               <View style={styles.heroActions}>
                 <Button label="Me pagó" onPress={() => openPayment(hero)} style={{ flex: 1 }} />
-                <Button label="Recordarle" icon="message" variant="secondary" onPress={() => shareReminder(hero)} />
+                <Button label="Recordarle" icon="message" variant="secondary" onPress={() => shareReminder(hero, account.businessName)} />
               </View>
             </Card>
             {restToday.length > 0 && list(restToday, openPayment)}
