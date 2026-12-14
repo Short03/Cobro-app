@@ -2,6 +2,7 @@
  * Web build (development preview only): there is no Keychain in the browser, so the token goes
  * to localStorage. The real app is iOS/Android, which use tokenStorage.ts.
  */
+// Stored under the app's old placeholder name on purpose: renaming the key would log everyone out.
 const KEY = 'hilo.refreshToken';
 
 export const tokenStorage = {

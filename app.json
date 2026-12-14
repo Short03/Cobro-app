@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "hilo",
+    "name": "DONTi",
     "slug": "fiados-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,8 @@
     "scheme": "fiadosapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "mx.donti.app"
     },
     "android": {
       "adaptiveIcon": {

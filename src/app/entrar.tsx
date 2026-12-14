@@ -49,7 +49,8 @@ export default function SignInScreen() {
     <ScrollView style={{ backgroundColor: colors.background }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 32 }]}>
       <View style={{ gap: 6 }}>
-        <Text style={styles.brand}>hilo</Text>
+        <Text style={styles.brand}>DONTi</Text>
+        <Text style={styles.tagline}>{"Don't forget your life"}</Text>
         <Text style={text.small}>Tus ventas fiadas y cobros, en orden.</Text>
       </View>
 
@@ -100,6 +101,7 @@ export default function SignInScreen() {
 const useStyles = makeStyles((colors) => ({
   content: { paddingHorizontal: space.xl, gap: 24 },
   brand: { fontSize: 44, fontWeight: '800', color: colors.primaryText, letterSpacing: -1 },
+  tagline: { fontSize: 15, fontWeight: '600', fontStyle: 'italic', color: colors.primaryText, marginTop: -4 },
   input: {
     minHeight: 50, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.inputBorder, paddingHorizontal: space.md,
     fontSize: 17, color: colors.ink, backgroundColor: colors.surface,
