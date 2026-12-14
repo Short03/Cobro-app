@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Exactly the versions in package-lock.json; fails if the lock file is out of date.
+      - run: npm ci
+      # Types catch most mistakes in a React Native app before anyone opens it on a phone.
+      - run: npm run typecheck
+      - run: npm run lint -- --max-warnings 0

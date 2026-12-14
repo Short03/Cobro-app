@@ -67,9 +67,11 @@ from `makeStyles((colors) => …)` in `theme.ts`; never hard-code a hex value in
 ## Checks
 
 ```bash
-npx tsc --noEmit
-npx expo lint
+npm run typecheck
+npm run lint
 ```
+
+CI (`.github/workflows/ci.yml`) runs both on every pull request and on `main`; lint warnings fail it.
 
 ## Connecting to the server
 
