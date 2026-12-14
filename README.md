@@ -1,6 +1,6 @@
-# hilo — app móvil
+# DONTi — app móvil
 
-iOS app (Expo / React Native) for **hilo**: track sales on credit, partial payments and collections
+iOS app (Expo / React Native) for **DONTi** ("Don't forget your life"): track sales on credit, partial payments and collections
 for a clothing business. Backend: `fiados-api` (Spring Boot).
 
 > **Status: demo.** All data is in-memory sample data (`src/data/demo.ts`), generated relative to

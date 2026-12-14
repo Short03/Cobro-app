@@ -59,7 +59,7 @@ export default function HomeScreen() {
     <Screen>
       <View style={styles.header}>
         <View style={{ gap: 2, flex: 1 }}>
-          <Text style={text.title}>hilo</Text>
+          <Text style={text.title}>DONTi</Text>
           <Text style={styles.date}>{formatLong(today)}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Ajustes" hitSlop={6} onPress={() => router.push('/ajustes')}

@@ -175,7 +175,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       agenda: [...state.agenda].reverse(),
       mode: 'demo',
       features: { purchases: true, orders: true },
-      account: { email: 'demo@hilo.mx', businessName: 'hilo (demo)' },
+      account: { email: 'demo@donti.mx', businessName: 'DONTi (demo)' },
       refresh: async () => {},
       addPayment: async (saleId, amount, method) => dispatch({ type: 'addPayment', saleId, amount, method, date: today }),
       updateCustomer: async (customerId, changes) => dispatch({ type: 'updateCustomer', customerId, changes }),
