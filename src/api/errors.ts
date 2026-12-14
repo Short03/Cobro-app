@@ -14,6 +14,7 @@ const MESSAGES: Record<string, string> = {
   'sale.has-payments': 'Esta venta ya tiene pagos. Anula los pagos primero.',
   'sale.first-due-date-not-payday': 'Con quincena, el primer pago debe ser el 15 o fin de mes.',
   'customer.has-open-sales': 'Todavía te debe. Solo se puede borrar cuando ya no deba nada.',
+  'customer.not-found': 'Esa clienta ya no existe. Desliza hacia abajo para actualizar.',
   'customer.invalid-phone': 'Ese teléfono no es válido. Escribe los 10 dígitos.',
   'agenda.already-moved': 'Esa nota de la agenda ya se pasó a una clienta.',
   'request.concurrent-change': 'Se actualizó al mismo tiempo desde otro lado. Inténtalo otra vez.',

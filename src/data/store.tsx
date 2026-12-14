@@ -90,6 +90,11 @@ export interface StoreValue {
   voidPayment: (paymentId: string) => Promise<void>;
   /** Full replacement: the form always sends name, phone and notes. Phone already normalized (E.164) or null. */
   updateCustomer: (customerId: string, changes: CustomerChanges) => Promise<void>;
+  /** Only when she owes nothing; her sales and payments go with her. Agenda entries stay, unlinked. */
+  deleteCustomer: (customerId: string) => Promise<void>;
+  /** Only a sale without payments (void them first). */
+  deleteSale: (saleId: string) => Promise<void>;
+  deleteAgenda: (entryId: string) => Promise<void>;
   addSale: (input: NewSale) => Promise<void>;
   addAgenda: (entry: Pick<AgendaEntry, 'name' | 'customerId' | 'total' | 'text'>) => Promise<void>;
   addTrip: (trip: Omit<Trip, 'id'>, items: Omit<StockItem, 'id' | 'tripId'>[]) => Promise<void>;

@@ -204,7 +204,32 @@ function SaleCard({ view, today, onPay }: { view: SaleView; today: string; onPay
   const colors = useColors();
   const styles = useStyles();
   const text = useText();
+  const { deleteSale } = useStore();
+  const [deleting, setDeleting] = useState(false);
   const { sale, state } = view;
+
+  function confirmDelete() {
+    if (state.paid > 0) {
+      Alert.alert('Esta venta ya tiene pagos',
+        'Para borrarla, primero anula sus pagos: tócalos en Movimientos, hasta abajo.');
+      return;
+    }
+    Alert.alert('¿Borrar esta venta?', `Venta de ${formatMoney(state.total)} del ${formatShort(sale.createdAt)}. No se puede deshacer.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Borrar venta', style: 'destructive',
+        onPress: async () => {
+          setDeleting(true);
+          try {
+            await deleteSale(sale.id);
+          } catch (error) {
+            setDeleting(false);
+            Alert.alert('No se borró la venta', errorMessage(error));
+          }
+        },
+      },
+    ]);
+  }
   const tone = toneForStatus(state.status, state.nextDueDate === today);
   return (
     <Card style={{ gap: space.lg }}>
@@ -237,6 +262,10 @@ function SaleCard({ view, today, onPay }: { view: SaleView; today: string; onPay
         </Text>
       </View>
       {onPay && <Button label="Me pagó" onPress={onPay} />}
+      <Pressable accessibilityRole="button" disabled={deleting} onPress={confirmDelete} hitSlop={8}
+        style={({ pressed }) => [{ alignSelf: 'center', paddingVertical: 4 }, pressed && { opacity: 0.6 }]}>
+        <Text style={styles.deleteSale}>{deleting ? 'Borrando…' : 'Borrar venta'}</Text>
+      </Pressable>
     </Card>
   );
 }
@@ -276,5 +305,6 @@ const useStyles = makeStyles((colors) => ({
   amountValue: { fontSize: 19, fontWeight: '700', color: colors.ink },
   event: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14 },
   dot: { width: 10, height: 10, borderRadius: 5 },
+  deleteSale: { fontSize: 15, fontWeight: '600', color: colors.danger },
   voidedAmount: { color: colors.muted, textDecorationLine: 'line-through' },
 }));

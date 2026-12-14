@@ -116,6 +116,37 @@ export function ServerStoreProvider({ children }: { children: ReactNode }) {
         setData((d) => d && { ...d, customers: d.customers.map((c) => (c.id === customerId ? updated : c)) });
       },
 
+      deleteCustomer: async (customerId) => {
+        await request<void>('DELETE', `/api/customers/${customerId}`);
+        setData((d) => {
+          if (!d) return d;
+          const gone = new Set(d.sales.filter((s) => s.customerId === customerId).map((s) => s.id));
+          return {
+            ...d,
+            customers: d.customers.filter((c) => c.id !== customerId),
+            sales: d.sales.filter((s) => !gone.has(s.id)),
+            payments: d.payments.filter((p) => !gone.has(p.saleId)),
+            voidedPayments: d.voidedPayments.filter((p) => !gone.has(p.saleId)),
+            // The server keeps her agenda entries with no customer (ON DELETE SET NULL).
+            agenda: d.agenda.map((a) => (a.customerId === customerId ? { ...a, customerId: null } : a)),
+          };
+        });
+      },
+
+      deleteSale: async (saleId) => {
+        await request<void>('DELETE', `/api/sales/${saleId}`);
+        setData((d) => d && {
+          ...d,
+          sales: d.sales.filter((s) => s.id !== saleId),
+          voidedPayments: d.voidedPayments.filter((p) => p.saleId !== saleId),
+        });
+      },
+
+      deleteAgenda: async (entryId) => {
+        await request<void>('DELETE', `/api/agenda/${entryId}`);
+        setData((d) => d && { ...d, agenda: d.agenda.filter((a) => a.id !== entryId) });
+      },
+
       addSale: async (input) => {
         let customerId: string;
         if ('id' in input.customer) {
