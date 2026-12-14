@@ -102,7 +102,6 @@ export default function NewSaleScreen() {
     else list.push({ key, item, quantity: item.quantity, last: index });
     return list;
   }, []);
-  const pieces = items.reduce((sum, i) => sum + i.quantity, 0);
 
   /** Removes one piece of a grouped line. */
   function removePiece(index: number) {
@@ -113,16 +112,24 @@ export default function NewSaleScreen() {
   }
   const draftValid = draft.garment.trim() !== '' && draftPrice !== null && Number.isInteger(draftQuantity) && draftQuantity > 0;
 
+  const draftItem: SaleItem | null = draftValid ? {
+    garment: draft.garment.trim(), size: draft.size.trim() || 'Única', color: draft.color.trim() || '—',
+    unitPrice: draftPrice!, quantity: draftQuantity, stockItemId: draft.stockItemId,
+  } : null;
+  // Half-typed garment (name without price, or price without name): don't drop it silently.
+  const draftStarted = draft.garment.trim() !== '' || draft.price.trim() !== '';
+  const draftIncomplete = draftStarted && !draftValid;
+  // A complete garment still in the form counts, even if "Agregar prenda" wasn't tapped.
+  const saleItems = draftItem ? [...items, draftItem] : items;
+
   function addItem() {
-    if (!draftValid) return;
-    setItems([...items, {
-      garment: draft.garment.trim(), size: draft.size.trim() || 'Única', color: draft.color.trim() || '—',
-      unitPrice: draftPrice!, quantity: draftQuantity, stockItemId: draft.stockItemId,
-    }]);
+    if (!draftItem) return;
+    setItems([...items, draftItem]);
     setDraft(emptyDraft);
   }
 
-  const total = saleTotal({ items });
+  const total = saleTotal({ items: saleItems });
+  const pieces = saleItems.reduce((sum, i) => sum + i.quantity, 0);
   const installment = parseMoney(installmentText);
   const firstDues = firstDueOptions(frequency, today);
   const firstDueDate = firstDues[Number(firstDue)];
@@ -136,7 +143,7 @@ export default function NewSaleScreen() {
 
   const customerValid = (customerId !== null && customerId !== 'new') || (customerId === 'new' && newName.trim().length > 1);
   const installmentValid = installment !== null && installment <= total;
-  const canSave = customerValid && items.length > 0 && installmentValid;
+  const canSave = customerValid && saleItems.length > 0 && !draftIncomplete && installmentValid;
 
   async function save() {
     if (!canSave || saving) return;
@@ -144,7 +151,7 @@ export default function NewSaleScreen() {
     try {
       await addSale({
         customer: customerId === 'new' ? { name: newName } : { id: customerId! },
-        items, installment: installment!, frequency, firstDueDate, orderId: order?.id, agendaId: fromAgenda?.id,
+        items: saleItems, installment: installment!, frequency, firstDueDate, orderId: order?.id, agendaId: fromAgenda?.id,
       });
     } catch (error) {
       setSaving(false);
@@ -203,7 +210,7 @@ export default function NewSaleScreen() {
         <View style={{ gap: space.md }}>
           <View style={styles.sectionRow}>
             <Text accessibilityRole="header" style={text.h3}>¿Qué le vendiste?</Text>
-            {items.length > 0 && <Text style={text.small}>{pieces} {pieces === 1 ? 'pieza' : 'piezas'} · {formatMoney(total)}</Text>}
+            {saleItems.length > 0 && <Text style={text.small}>{pieces} {pieces === 1 ? 'pieza' : 'piezas'} · {formatMoney(total)}</Text>}
           </View>
           {shown.map(({ key, item, quantity, last }) => (
             <Card key={key} style={styles.itemRow}>
@@ -255,6 +262,11 @@ export default function NewSaleScreen() {
             </View>
             <Button label={items.length ? 'Agregar otra prenda' : 'Agregar prenda'} icon="add" variant="secondary"
               disabled={!draftValid} onPress={addItem} />
+            {draftIncomplete && (
+              <Text style={[text.small, { color: colors.danger }]}>
+                {draft.garment.trim() === '' ? 'Falta el nombre de la prenda.' : 'Falta el precio de la prenda.'} O bórrala para guardar sin ella.
+              </Text>
+            )}
           </Card>
         </View>
 
