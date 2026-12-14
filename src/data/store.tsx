@@ -43,6 +43,12 @@ export interface NewSale {
   agendaId?: string;
 }
 
+export interface CustomerChanges {
+  name: string;
+  phone: string | null;
+  notes: string | null;
+}
+
 export interface Features {
   /** Compras tab: purchases, stock and profit (not in the first paid version). */
   purchases: boolean;
@@ -82,6 +88,8 @@ export interface StoreValue {
   addPayment: (saleId: string, amount: Cents, method: PaymentMethod, requestId: string) => Promise<void>;
   /** "Lo anoté mal": the payment stops counting and the balance goes back up. */
   voidPayment: (paymentId: string) => Promise<void>;
+  /** Full replacement: the form always sends name, phone and notes. Phone already normalized (E.164) or null. */
+  updateCustomer: (customerId: string, changes: CustomerChanges) => Promise<void>;
   addSale: (input: NewSale) => Promise<void>;
   addAgenda: (entry: Pick<AgendaEntry, 'name' | 'customerId' | 'total' | 'text'>) => Promise<void>;
   addTrip: (trip: Omit<Trip, 'id'>, items: Omit<StockItem, 'id' | 'tripId'>[]) => Promise<void>;

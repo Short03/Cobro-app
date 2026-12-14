@@ -15,7 +15,7 @@ import type { Order } from '@/domain/orders';
 import { computeTrip, type StockItem, type Trip } from '@/domain/trips';
 
 import { buildDemoData, type DemoData } from './demo';
-import { StoreContext, type StoreValue } from './store';
+import { StoreContext, type CustomerChanges, type StoreValue } from './store';
 
 /**
  * In-memory store with sample data at the real business scale. Used to show the app (to other
@@ -23,6 +23,7 @@ import { StoreContext, type StoreValue } from './store';
  */
 type Action =
   | { type: 'addPayment'; saleId: string; amount: Cents; method: PaymentMethod; date: LocalDate }
+  | { type: 'updateCustomer'; customerId: string; changes: CustomerChanges }
   | { type: 'voidPayment'; paymentId: string; date: LocalDate }
   | { type: 'addSale'; customer: { id: string } | { name: string }; items: SaleItem[];
       installment: Cents; frequency: Frequency; firstDueDate: LocalDate; date: LocalDate;
@@ -50,6 +51,15 @@ function reducer(state: DemoData, action: Action): DemoData {
           id: newId('p'), saleId: action.saleId, amount: action.amount, method: action.method, date: action.date,
         }],
       };
+    case 'updateCustomer': {
+      const { name, phone, notes } = action.changes;
+      return {
+        ...state,
+        customers: state.customers.map((c) => (c.id === action.customerId
+          ? { ...c, name: name.trim(), phone: phone ?? undefined, notes: notes ?? undefined }
+          : c)),
+      };
+    }
     case 'voidPayment': {
       const payment = state.payments.find((p) => p.id === action.paymentId);
       if (!payment) return state;
@@ -144,6 +154,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       account: { email: 'demo@hilo.mx', businessName: 'hilo (demo)' },
       refresh: async () => {},
       addPayment: async (saleId, amount, method) => dispatch({ type: 'addPayment', saleId, amount, method, date: today }),
+      updateCustomer: async (customerId, changes) => dispatch({ type: 'updateCustomer', customerId, changes }),
       voidPayment: async (paymentId) => dispatch({ type: 'voidPayment', paymentId, date: today }),
       addSale: async (input) => dispatch({ type: 'addSale', ...input, date: today }),
       addTrip: async (trip, items) => dispatch({ type: 'addTrip', trip, items }),

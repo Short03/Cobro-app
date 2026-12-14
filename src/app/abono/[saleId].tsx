@@ -21,7 +21,7 @@ export default function RegisterPaymentSheet() {
   const styles = useStyles();
   const text = useText();
   const { saleId } = useLocalSearchParams<{ saleId: string }>();
-  const { sales, payments, today, addPayment, mode } = useStore();
+  const { sales, payments, today, addPayment, mode, account } = useStore();
   const view = sales.find((s) => s.sale.id === saleId);
 
   const [selected, setSelected] = useState<'due' | 'double' | 'all' | 'custom'>('due');
@@ -56,7 +56,7 @@ export default function RegisterPaymentSheet() {
   function confirm() {
     if (!valid || amount === null) return;
     if (method === 'LINK') {
-      shareReminder(view!).finally(() => {
+      shareReminder(view!, account.businessName).finally(() => {
         Alert.alert(
           'Link enviado',
           'El pago se anotará solo cuando Mercado Pago lo confirme. (Disponible al conectar el sistema de pagos.)',

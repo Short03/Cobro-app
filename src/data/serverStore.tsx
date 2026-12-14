@@ -109,6 +109,13 @@ export function ServerStoreProvider({ children }: { children: ReactNode }) {
         });
       },
 
+      updateCustomer: async (customerId, changes) => {
+        const updated = customerFrom(await request<CustomerDto>('PUT', `/api/customers/${customerId}`, {
+          fullName: changes.name.trim(), phone: changes.phone, notes: changes.notes,
+        }));
+        setData((d) => d && { ...d, customers: d.customers.map((c) => (c.id === customerId ? updated : c)) });
+      },
+
       addSale: async (input) => {
         let customerId: string;
         if ('id' in input.customer) {
