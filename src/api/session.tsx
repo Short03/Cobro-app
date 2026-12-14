@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { cancelReminders } from '@/notifications/scheduler';
+
 import { ApiError, auth, setSessionLostHandler } from './client';
 
 /**
@@ -25,6 +27,11 @@ const SessionContext = createContext<SessionValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SessionStatus>('loading');
+
+  // Signed out (or the account is gone): her reminders must not keep firing on this phone.
+  useEffect(() => {
+    if (status === 'signedOut') cancelReminders().catch(() => {});
+  }, [status]);
 
   // Only setState in the promise callbacks: the effect below starts already in 'loading'.
   const check = useCallback(() => auth.restore()

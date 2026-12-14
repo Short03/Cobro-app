@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, Switch, Text, TextInput, useColorScheme, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import { useSession } from '@/api/session';
@@ -8,6 +8,8 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Screen } from '@/components/Screen';
 import { Badge, Button, Card, Divider, useText } from '@/components/ui';
 import { useStore } from '@/data/store';
+import { formatReminderTime, shiftReminderTime } from '@/domain/reminders';
+import { useReminder } from '@/notifications/ReminderProvider';
 import { makeStyles, radius, space, useColors } from '@/theme';
 
 export default function SettingsScreen() {
@@ -21,7 +23,7 @@ export default function SettingsScreen() {
   const scheme = useColorScheme();
   const text = useText();
   const styles = useStyles();
-  const [dailySummary, setDailySummary] = useState(true);
+  const reminder = useReminder();
   const [paymentReceived, setPaymentReceived] = useState(true);
 
   function confirmSignOut() {
@@ -66,11 +68,27 @@ export default function SettingsScreen() {
         <Row label="Modo oscuro" value={scheme === 'dark' ? 'Activado' : 'Automático'} />
       </Group>
 
-      <Group title="AVISOS" footer="Una sola notificación al día, a las 9:00, con quién está atrasada y a quién te toca cobrar.">
+      <Group title="AVISOS" footer={reminderFooter(reminder.settings.enabled, reminder.permission)}>
         <Row label="Resumen diario" hint="Atrasadas y cobros de hoy">
-          <Switch value={dailySummary} onValueChange={setDailySummary} trackColor={{ true: colors.primary }}
-            accessibilityLabel="Resumen diario" />
+          <Switch value={reminder.settings.enabled} onValueChange={(enabled) => reminder.update({ enabled })}
+            trackColor={{ true: colors.primary }} accessibilityLabel="Resumen diario" />
         </Row>
+        {reminder.settings.enabled && (
+          <>
+            <Divider inset={space.lg} />
+            <Row label="Hora del aviso">
+              <TimeStepper label={formatReminderTime(reminder.settings)}
+                onChange={(minutes) => reminder.update(shiftReminderTime(reminder.settings, minutes))} />
+            </Row>
+          </>
+        )}
+        {reminder.settings.enabled && reminder.permission === 'denied' && (
+          <>
+            <Divider inset={space.lg} />
+            <Action icon="settings" label="Permitir notificaciones" color={colors.primaryText}
+              onPress={() => Linking.openSettings()} />
+          </>
+        )}
         {mode === 'demo' && (
           <>
             <Divider inset={space.lg} />
@@ -128,6 +146,34 @@ export default function SettingsScreen() {
   );
 }
 
+function reminderFooter(enabled: boolean, permission: string): string {
+  if (!enabled) return 'Apagado: no te llegará el resumen de cobros.';
+  if (permission === 'denied') {
+    return 'Tu iPhone tiene apagadas las notificaciones de DONTi. Toca "Permitir notificaciones" y activa "Permitir notificaciones".';
+  }
+  return 'Una notificación al día, a la hora que elijas, con quién está atrasada y a quién te toca cobrar.';
+}
+
+/** "−  9:00 am  +": moves the reminder time in 30-minute steps. */
+function TimeStepper({ label, onChange }: { label: string; onChange: (minutes: number) => void }) {
+  const colors = useColors();
+  const text = useText();
+  const styles = useStyles();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Media hora antes" hitSlop={6} onPress={() => onChange(-30)}
+        style={({ pressed }) => [styles.stepper, pressed && { opacity: 0.6 }]}>
+        <Icon name="remove" size={16} color={colors.primaryText} />
+      </Pressable>
+      <Text style={[text.body, { minWidth: 76, textAlign: 'center', fontVariant: ['tabular-nums'] }]}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Media hora después" hitSlop={6} onPress={() => onChange(30)}
+        style={({ pressed }) => [styles.stepper, pressed && { opacity: 0.6 }]}>
+        <Icon name="add" size={16} color={colors.primaryText} />
+      </Pressable>
+    </View>
+  );
+}
+
 function Group({ title, footer, children }: { title: string; footer?: string; children: ReactNode }) {
   const text = useText();
   return (
@@ -172,6 +218,9 @@ const useStyles = makeStyles((colors) => ({
   input: {
     minHeight: 50, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.inputBorder, paddingHorizontal: space.md,
     fontSize: 17, color: colors.ink, backgroundColor: colors.surface,
+  },
+  stepper: {
+    width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 54, paddingVertical: 10 },
 }));
