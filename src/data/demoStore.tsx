@@ -24,6 +24,9 @@ import { StoreContext, type CustomerChanges, type StoreValue } from './store';
 type Action =
   | { type: 'addPayment'; saleId: string; amount: Cents; method: PaymentMethod; date: LocalDate }
   | { type: 'updateCustomer'; customerId: string; changes: CustomerChanges }
+  | { type: 'deleteCustomer'; customerId: string }
+  | { type: 'deleteSale'; saleId: string }
+  | { type: 'deleteAgenda'; entryId: string }
   | { type: 'voidPayment'; paymentId: string; date: LocalDate }
   | { type: 'addSale'; customer: { id: string } | { name: string }; items: SaleItem[];
       installment: Cents; frequency: Frequency; firstDueDate: LocalDate; date: LocalDate;
@@ -60,6 +63,27 @@ function reducer(state: DemoData, action: Action): DemoData {
           : c)),
       };
     }
+    case 'deleteCustomer': {
+      const gone = new Set(state.sales.filter((s) => s.customerId === action.customerId).map((s) => s.id));
+      return {
+        ...state,
+        customers: state.customers.filter((c) => c.id !== action.customerId),
+        sales: state.sales.filter((s) => !gone.has(s.id)),
+        payments: state.payments.filter((p) => !gone.has(p.saleId)),
+        voidedPayments: state.voidedPayments.filter((p) => !gone.has(p.saleId)),
+        orders: state.orders.filter((o) => o.customerId !== action.customerId),
+        notes: state.notes.filter((n) => n.customerId !== action.customerId),
+        agenda: state.agenda.map((a) => (a.customerId === action.customerId ? { ...a, customerId: null } : a)),
+      };
+    }
+    case 'deleteSale':
+      return {
+        ...state,
+        sales: state.sales.filter((s) => s.id !== action.saleId),
+        voidedPayments: state.voidedPayments.filter((p) => p.saleId !== action.saleId),
+      };
+    case 'deleteAgenda':
+      return { ...state, agenda: state.agenda.filter((a) => a.id !== action.entryId) };
     case 'voidPayment': {
       const payment = state.payments.find((p) => p.id === action.paymentId);
       if (!payment) return state;
@@ -155,6 +179,9 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       refresh: async () => {},
       addPayment: async (saleId, amount, method) => dispatch({ type: 'addPayment', saleId, amount, method, date: today }),
       updateCustomer: async (customerId, changes) => dispatch({ type: 'updateCustomer', customerId, changes }),
+      deleteCustomer: async (customerId) => dispatch({ type: 'deleteCustomer', customerId }),
+      deleteSale: async (saleId) => dispatch({ type: 'deleteSale', saleId }),
+      deleteAgenda: async (entryId) => dispatch({ type: 'deleteAgenda', entryId }),
       voidPayment: async (paymentId) => dispatch({ type: 'voidPayment', paymentId, date: today }),
       addSale: async (input) => dispatch({ type: 'addSale', ...input, date: today }),
       addTrip: async (trip, items) => dispatch({ type: 'addTrip', trip, items }),

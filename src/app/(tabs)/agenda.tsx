@@ -126,9 +126,28 @@ function EntryCard({ entry }: { entry: AgendaEntry }) {
   const colors = useColors();
   const styles = useStyles();
   const text = useText();
-  const { today } = useStore();
+  const { today, deleteAgenda } = useStore();
   const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const moved = entry.movedAt !== null;
+
+  function confirmDelete() {
+    Alert.alert('¿Borrar esta nota?', `La nota de ${entry.name} se borra de tu agenda. Sus ventas y pagos no cambian.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Borrar', style: 'destructive',
+        onPress: async () => {
+          setDeleting(true);
+          try {
+            await deleteAgenda(entry.id);
+          } catch (error) {
+            setDeleting(false);
+            Alert.alert('No se borró la nota', errorMessage(error));
+          }
+        },
+      },
+    ]);
+  }
 
   return (
     <Card style={{ gap: space.md }}>
@@ -139,6 +158,10 @@ function EntryCard({ entry }: { entry: AgendaEntry }) {
           <Text style={text.small}>{formatRelative(entry.createdAt, today)}</Text>
         </View>
         {entry.total !== null && <Text style={styles.total}>{formatMoney(entry.total)}</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Borrar nota de ${entry.name}`} hitSlop={10}
+          disabled={deleting} onPress={confirmDelete} style={({ pressed }) => [{ padding: 4 }, pressed && { opacity: 0.6 }]}>
+          <Icon name="trash" size={18} color={colors.muted} />
+        </Pressable>
       </View>
 
       {moved && (
@@ -158,9 +181,12 @@ function EntryCard({ entry }: { entry: AgendaEntry }) {
           <Text style={styles.detailButtonText}>{open ? 'Ocultar' : 'Detalle'}</Text>
           <Icon name={open ? 'chevronUp' : 'chevronDown'} size={12} color={colors.primaryText} />
         </Pressable>
-        {moved ? (
+        {moved && entry.customerId ? (
           <Button label="Ver clienta" variant="secondary" style={{ flex: 1 }}
             onPress={() => router.push({ pathname: '/clienta/[id]', params: { id: entry.customerId! } })} />
+        ) : moved ? (
+          // Her customer was deleted afterwards; the note stays as a record.
+          <Text style={[text.small, { flex: 1, textAlign: 'center' }]}>La clienta ya se borró</Text>
         ) : (
           <Button label="Pasar a clientes" style={{ flex: 1 }}
             onPress={() => router.push({ pathname: '/nueva-venta', params: { agendaId: entry.id } })} />

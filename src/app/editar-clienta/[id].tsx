@@ -16,7 +16,7 @@ export default function EditCustomerSheet() {
   const styles = useStyles();
   const text = useText();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { customers, updateCustomer } = useStore();
+  const { customers, sales, updateCustomer, deleteCustomer } = useStore();
   const customer = customers.find((c) => c.id === id);
 
   const [name, setName] = useState(customer?.name ?? '');
@@ -27,6 +27,7 @@ export default function EditCustomerSheet() {
   const [phoneTouched, setPhoneTouched] = useState(false);
 
   if (!customer) return null;
+  const owes = sales.some((s) => s.customer.id === customer.id && s.state.status !== 'PAID');
 
   const normalized = normalizePhone(phone);
   const phoneInvalid = normalized === 'invalid';
@@ -44,6 +45,34 @@ export default function EditCustomerSheet() {
       setSaving(false);
       Alert.alert('No se guardaron los cambios', errorMessage(error));
     }
+  }
+
+  function confirmDelete() {
+    if (owes) {
+      Alert.alert('Todavía te debe', 'Solo se puede borrar una clienta cuando ya no te debe nada.');
+      return;
+    }
+    Alert.alert(
+      `¿Borrar a ${customer!.name}?`,
+      'Se borran también sus ventas ya pagadas y sus movimientos. No se puede deshacer.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Borrar clienta', style: 'destructive',
+          onPress: async () => {
+            setSaving(true);
+            try {
+              await deleteCustomer(customer!.id);
+              // Her page no longer exists: back to the list.
+              router.dismissTo('/');
+            } catch (error) {
+              setSaving(false);
+              Alert.alert('No se borró la clienta', errorMessage(error));
+            }
+          },
+        },
+      ],
+    );
   }
 
   return (
@@ -80,6 +109,12 @@ export default function EditCustomerSheet() {
       </View>
 
       <Button size="lg" disabled={!canSave} onPress={save} label={saving ? 'Guardando…' : 'Guardar cambios'} />
+
+      <Pressable accessibilityRole="button" disabled={saving} onPress={confirmDelete} hitSlop={8}
+        style={({ pressed }) => [styles.deleteButton, pressed && { opacity: 0.6 }]}>
+        <Text style={[styles.deleteText, owes && { color: colors.muted }]}>Borrar clienta</Text>
+        {owes && <Text style={text.small}>Solo cuando ya no te deba nada</Text>}
+      </Pressable>
     </ScrollView>
   );
 }
@@ -94,5 +129,7 @@ const useStyles = makeStyles((colors) => ({
     minHeight: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.inputBorder, paddingHorizontal: space.md,
     fontSize: 18, color: colors.ink, backgroundColor: colors.surface,
   },
+  deleteButton: { alignItems: 'center', gap: 2, paddingVertical: space.sm },
+  deleteText: { fontSize: 16, fontWeight: '600', color: colors.danger },
   notes: { minHeight: 96, paddingTop: space.md, textAlignVertical: 'top' },
 }));
