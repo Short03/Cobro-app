@@ -7,6 +7,8 @@ const MESSAGES: Record<string, string> = {
   'auth.email-taken': 'Ya existe una cuenta con ese correo. Entra con tu contraseña.',
   'account.password-mismatch': 'La contraseña no es correcta.',
   'validation.failed': 'Revisa los datos: falta algo o no es válido.',
+  'payment.not-voidable': 'Ese pago ya estaba anulado. Desliza hacia abajo para actualizar.',
+  'payment.gateway-not-voidable': 'Los pagos de Mercado Pago no se anulan desde aquí.',
   'payment.exceeds-balance': 'Ese pago es mayor a lo que debe.',
   'sale.already-paid': 'Esta venta ya está pagada.',
   'sale.has-payments': 'Esta venta ya tiene pagos. Anula los pagos primero.',

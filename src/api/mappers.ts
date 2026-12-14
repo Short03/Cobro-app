@@ -20,7 +20,7 @@ export interface SaleDto {
 }
 export interface PaymentDto {
   id: string; saleId: string; amount: number; method: PaymentMethod;
-  status: 'APPLIED' | 'NEEDS_REVIEW' | 'VOIDED'; paidAt: string;
+  status: 'APPLIED' | 'NEEDS_REVIEW' | 'VOIDED'; paidAt: string; voidedAt: string | null;
 }
 export interface AgendaDto {
   id: string; name: string; totalAmount: number | null; text: string; customerId: string | null;
@@ -46,10 +46,16 @@ export const saleFrom = (dto: SaleDto): Sale => ({
   createdAt: toLocal(dto.createdAt),
 });
 
+const paymentFrom = (p: PaymentDto): Payment => ({
+  id: p.id, saleId: p.saleId, amount: toCents(p.amount), method: p.method, date: toLocal(p.paidAt),
+  ...(p.voidedAt && { voidedOn: toLocal(p.voidedAt) }),
+});
+
 /** Voided and under-review payments don't count toward the balance, so they're left out. */
-export const paymentsFrom = (dtos: PaymentDto[]): Payment[] => dtos
-  .filter((p) => p.status === 'APPLIED')
-  .map((p) => ({ id: p.id, saleId: p.saleId, amount: toCents(p.amount), method: p.method, date: toLocal(p.paidAt) }));
+export const paymentsFrom = (dtos: PaymentDto[]): Payment[] => dtos.filter((p) => p.status === 'APPLIED').map(paymentFrom);
+
+/** Kept apart so the history can still show them. */
+export const voidedPaymentsFrom = (dtos: PaymentDto[]): Payment[] => dtos.filter((p) => p.status === 'VOIDED').map(paymentFrom);
 
 export const agendaFrom = (dto: AgendaDto): AgendaEntry => ({
   id: dto.id, name: dto.name, customerId: dto.customerId,

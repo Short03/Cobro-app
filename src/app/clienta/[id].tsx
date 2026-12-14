@@ -1,5 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+
+import { errorMessage } from '@/api/errors';
 
 import { Icon } from '@/components/Icon';
 import { OrdersAndNotes } from '@/components/OrdersAndNotes';
@@ -9,7 +12,7 @@ import { Avatar, Badge, Button, Card, Divider, ProgressBar, SectionHeader, toneF
 import { useStore, type SaleView } from '@/data/store';
 import { formatRelative, formatShort } from '@/domain/dates';
 import { formatMoney } from '@/domain/money';
-import { FREQUENCY_EVERY, METHOD_LABEL } from '@/domain/sales';
+import { FREQUENCY_EVERY, METHOD_LABEL, type Payment } from '@/domain/sales';
 import { makeStyles, space, useColors } from '@/theme';
 
 const STATUS_LABEL = { PENDING: 'AL DÍA', OVERDUE: 'ATRASADA', PAID: 'PAGADA' } as const;
@@ -20,7 +23,8 @@ export default function CustomerScreen() {
   const styles = useStyles();
   const text = useText();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { customers, sales, payments, today, agenda, features } = useStore();
+  const { customers, sales, payments, voidedPayments, voidPayment, today, agenda, features } = useStore();
+  const [voiding, setVoiding] = useState<string | null>(null);
   const customer = customers.find((c) => c.id === id);
   if (!customer) return null;
 
@@ -36,14 +40,44 @@ export default function CustomerScreen() {
   const saleIds = new Set(mine.map((s) => s.sale.id));
   const events = [
     ...payments.filter((p) => saleIds.has(p.saleId)).map((p) => ({
-      key: p.id, date: p.date, title: `Te pagó · ${METHOD_LABEL[p.method]}`, amount: `−${formatMoney(p.amount)}`, kind: 'payment' as const,
+      key: p.id, date: p.date, title: `Te pagó · ${METHOD_LABEL[p.method]}`, amount: `−${formatMoney(p.amount)}`,
+      kind: 'payment' as const, payment: p,
+    })),
+    // Voided payments stay visible: if she says "I did pay you", the history shows what happened.
+    ...voidedPayments.filter((p) => saleIds.has(p.saleId)).map((p) => ({
+      key: p.id, date: p.date, title: `Pago anulado · ${METHOD_LABEL[p.method]}`, amount: formatMoney(p.amount),
+      kind: 'voided' as const, payment: p,
     })),
     ...mine.map((s) => ({
       key: `sale-${s.sale.id}`, date: s.sale.createdAt,
       title: `Le vendiste ${s.sale.items.length} ${s.sale.items.length === 1 ? 'prenda' : 'prendas'}`,
-      amount: formatMoney(s.state.total), kind: 'sale' as const,
+      amount: formatMoney(s.state.total), kind: 'sale' as const, payment: null,
     })),
-  ].sort((a, b) => b.date.localeCompare(a.date) || (a.kind === 'payment' ? -1 : 1));
+  ].sort((a, b) => b.date.localeCompare(a.date) || (a.kind === 'sale' ? 1 : b.kind === 'sale' ? -1 : 0));
+
+  function confirmVoid(payment: Payment) {
+    if (voiding) return;
+    Alert.alert(
+      '¿Anular este pago?',
+      `${formatMoney(payment.amount)} del ${formatShort(payment.date)}. Ya no cuenta y la deuda vuelve a subir. Se queda en movimientos como anulado.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Anular pago', style: 'destructive',
+          onPress: async () => {
+            setVoiding(payment.id);
+            try {
+              await voidPayment(payment.id);
+            } catch (error) {
+              Alert.alert('No se anuló el pago', errorMessage(error));
+            } finally {
+              setVoiding(null);
+            }
+          },
+        },
+      ],
+    );
+  }
 
   const openPayment = (view: SaleView) => router.push({ pathname: '/abono/[saleId]', params: { saleId: view.sale.id } });
 
@@ -98,20 +132,46 @@ export default function CustomerScreen() {
 
         <View>
           <SectionHeader title="Movimientos" />
+          {events.some((e) => e.kind === 'payment') && (
+            <Text style={[text.small, { marginBottom: space.sm }]}>¿Anotaste mal un pago? Tócalo para anularlo.</Text>
+          )}
           <Card padded={false}>
-            {events.map((event, i) => (
-              <View key={event.key}>
-                {i > 0 && <Divider />}
-                <View style={styles.event}>
-                  <View style={[styles.dot, { backgroundColor: event.kind === 'payment' ? colors.paidText : colors.primary }]} />
+            {events.map((event, i) => {
+              const row = (
+                <>
+                  <View style={[styles.dot, {
+                    backgroundColor: event.kind === 'payment' ? colors.paidText : event.kind === 'voided' ? colors.muted : colors.primary,
+                  }]} />
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={text.bodyStrong}>{event.title}</Text>
-                    <Text style={text.small}>{formatRelative(event.date, today)}</Text>
+                    <Text style={[text.bodyStrong, event.kind === 'voided' && { color: colors.muted }]}>{event.title}</Text>
+                    <Text style={text.small}>
+                      {formatRelative(event.date, today)}
+                      {event.payment?.voidedOn ? ` · anulado ${formatRelative(event.payment.voidedOn, today)}` : ''}
+                      {voiding === event.key ? ' · anulando…' : ''}
+                    </Text>
                   </View>
-                  <Text style={[text.bodyStrong, event.kind === 'payment' && { color: colors.paidText }]}>{event.amount}</Text>
+                  <Text style={[
+                    text.bodyStrong,
+                    event.kind === 'payment' && { color: colors.paidText },
+                    event.kind === 'voided' && styles.voidedAmount,
+                  ]}>{event.amount}</Text>
+                </>
+              );
+              return (
+                <View key={event.key}>
+                  {i > 0 && <Divider />}
+                  {event.kind === 'payment' ? (
+                    <Pressable accessibilityRole="button" accessibilityHint="Abre la opción para anular este pago"
+                      disabled={voiding !== null} onPress={() => confirmVoid(event.payment!)}
+                      style={({ pressed }) => [styles.event, pressed && { backgroundColor: colors.background }]}>
+                      {row}
+                    </Pressable>
+                  ) : (
+                    <View style={styles.event}>{row}</View>
+                  )}
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </Card>
         </View>
       </Screen>
@@ -192,4 +252,5 @@ const useStyles = makeStyles((colors) => ({
   amountValue: { fontSize: 19, fontWeight: '700', color: colors.ink },
   event: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14 },
   dot: { width: 10, height: 10, borderRadius: 5 },
+  voidedAmount: { color: colors.muted, textDecorationLine: 'line-through' },
 }));

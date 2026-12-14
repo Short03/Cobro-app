@@ -4,7 +4,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { request } from '@/api/client';
 import { errorMessage } from '@/api/errors';
 import {
-  agendaFrom, customerFrom, paymentsFrom, saleFrom, toPesos,
+  agendaFrom, customerFrom, paymentsFrom, saleFrom, toPesos, voidedPaymentsFrom,
   type AgendaDto, type CustomerDto, type MeDto, type PaymentDto, type SaleDto,
 } from '@/api/mappers';
 import { Button, useText } from '@/components/ui';
@@ -20,6 +20,7 @@ interface Data {
   customers: Customer[];
   sales: Sale[];
   payments: Payment[];
+  voidedPayments: Payment[];
   agenda: AgendaEntry[];
 }
 
@@ -36,6 +37,7 @@ async function fetchAll(): Promise<Data> {
     customers: customers.map(customerFrom),
     sales: sales.map(saleFrom),
     payments: paymentsFrom(payments),
+    voidedPayments: voidedPaymentsFrom(payments),
     agenda: agenda.map(agendaFrom),
   };
 }
@@ -80,6 +82,7 @@ export function ServerStoreProvider({ children }: { children: ReactNode }) {
       today,
       customers: data.customers,
       payments: data.payments,
+      voidedPayments: data.voidedPayments,
       sales,
       agenda: data.agenda,
       orders: [],
@@ -94,6 +97,16 @@ export function ServerStoreProvider({ children }: { children: ReactNode }) {
         const [payment] = paymentsFrom([result.payment]);
         // A repeated requestId returns the same payment: don't count it twice.
         setData((d) => d && (d.payments.some((p) => p.id === payment.id) ? d : { ...d, payments: [...d.payments, payment] }));
+      },
+
+      voidPayment: async (paymentId) => {
+        const result = await request<{ payment: PaymentDto }>('POST', `/api/payments/${paymentId}/void`);
+        const [voided] = voidedPaymentsFrom([result.payment]);
+        setData((d) => d && {
+          ...d,
+          payments: d.payments.filter((p) => p.id !== paymentId),
+          voidedPayments: d.voidedPayments.some((p) => p.id === paymentId) ? d.voidedPayments : [...d.voidedPayments, voided],
+        });
       },
 
       addSale: async (input) => {

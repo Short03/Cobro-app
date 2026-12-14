@@ -42,6 +42,8 @@ export interface Payment {
   amount: Cents;
   method: PaymentMethod;
   date: LocalDate;
+  /** Set when the payment was voided ("lo anoté mal"): it stays in the history but doesn't count. */
+  voidedOn?: LocalDate;
 }
 
 export const FREQUENCY_LABEL: Record<Frequency, string> = {
