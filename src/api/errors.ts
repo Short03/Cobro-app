@@ -5,6 +5,8 @@ const MESSAGES: Record<string, string> = {
   'network.offline': 'No hay conexión. Revisa tu internet e inténtalo otra vez.',
   'auth.invalid-credentials': 'El correo o la contraseña no coinciden.',
   'auth.email-taken': 'Ya existe una cuenta con ese correo. Entra con tu contraseña.',
+  'auth.too-many-attempts': 'Demasiados intentos con este correo. Espera 15 minutos e inténtalo de nuevo.',
+  'auth.registration-closed': 'Por ahora no se pueden crear cuentas nuevas. Si ya tienes una, toca Entrar.',
   'account.password-mismatch': 'La contraseña no es correcta.',
   'validation.failed': 'Revisa los datos: falta algo o no es válido.',
   'payment.not-voidable': 'Ese pago ya estaba anulado. Desliza hacia abajo para actualizar.',
