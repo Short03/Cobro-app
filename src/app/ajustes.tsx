@@ -5,8 +5,9 @@ import { errorMessage } from '@/api/errors';
 import { useSession } from '@/api/session';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { APP_VERSION, openWebPage, PRIVACY_URL, SUPPORT_URL } from '@/components/links';
 import { Screen } from '@/components/Screen';
-import { Badge, Button, Card, Divider, useText } from '@/components/ui';
+import { Button, Card, Divider, useText } from '@/components/ui';
 import { useStore } from '@/data/store';
 import { formatReminderTime, shiftReminderTime } from '@/domain/reminders';
 import { useReminder } from '@/notifications/ReminderProvider';
@@ -24,7 +25,6 @@ export default function SettingsScreen() {
   const text = useText();
   const styles = useStyles();
   const reminder = useReminder();
-  const [paymentReceived, setPaymentReceived] = useState(true);
 
   function confirmSignOut() {
     if (mode === 'demo') {
@@ -56,12 +56,6 @@ export default function SettingsScreen() {
         <Row label="Nombre" value={account.businessName} />
         <Divider inset={space.lg} />
         <Row label="Moneda" value="MXN" />
-        {mode === 'demo' && (
-          <>
-            <Divider inset={space.lg} />
-            <Row label="Mercado Pago"><Badge tone="paid" label="Conectado" /></Row>
-          </>
-        )}
       </Group>
 
       <Group title="PANTALLA" footer="Sigue el modo claro u oscuro de tu iPhone (Ajustes → Pantalla y brillo). El oscuro descansa la vista en turnos de noche.">
@@ -87,15 +81,6 @@ export default function SettingsScreen() {
             <Divider inset={space.lg} />
             <Action icon="settings" label="Permitir notificaciones" color={colors.primaryText}
               onPress={() => Linking.openSettings()} />
-          </>
-        )}
-        {mode === 'demo' && (
-          <>
-            <Divider inset={space.lg} />
-            <Row label="Te pagaron" hint="Cuando alguien te paga por link">
-              <Switch value={paymentReceived} onValueChange={setPaymentReceived} trackColor={{ true: colors.primary }}
-                accessibilityLabel="Te pagaron" />
-            </Row>
           </>
         )}
       </Group>
@@ -133,8 +118,14 @@ export default function SettingsScreen() {
         )}
       </Group>
 
+      <Group title="AYUDA" footer={`DONTi ${APP_VERSION}`}>
+        <Action icon="help" label="Soporte" color={colors.primaryText} onPress={() => openWebPage(SUPPORT_URL)} />
+        <Divider inset={space.lg} />
+        <Action icon="privacy" label="Aviso de privacidad" color={colors.primaryText} onPress={() => openWebPage(PRIVACY_URL)} />
+      </Group>
+
       {resetDemo && (
-        <Group title="DEMO" footer="Vuelve a los datos de ejemplo del inicio de la presentación.">
+        <Group title="DEMO" footer="Vuelve a los datos de ejemplo iniciales.">
           <Action icon="reset" label="Restablecer datos de ejemplo" color={colors.primaryText}
             onPress={() => Alert.alert('Restablecer datos', 'Se perderán las ventas y pagos anotados en esta demo.', [
               { text: 'Cancelar', style: 'cancel' },

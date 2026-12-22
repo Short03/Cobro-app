@@ -47,7 +47,8 @@ export function buildDemoData(today: LocalDate): DemoData {
   const payments: Payment[] = [];
   const trips: Trip[] = [];
   const stock: StockItem[] = [];
-  const methods: PaymentMethod[] = ['CASH', 'TRANSFER', 'GATEWAY'];
+  // Only what a real account can record: Mercado Pago is not connected yet.
+  const methods: PaymentMethod[] = ['CASH', 'TRANSFER'];
 
   function trip(date: LocalDate, exchangeRate: number): string {
     const id = `t${trips.length + 1}`;
