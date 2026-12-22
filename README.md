@@ -89,3 +89,17 @@ EXPO_PUBLIC_API_URL=http://192.168.1.50:8080
   Payments send a `requestId` created when the payment sheet opens, so a retry never doubles one.
 - The paid version hides Compras and pedidos/notas (`features` in the store); the demo shows them.
 - For the web preview the server needs `CORS_ALLOWED_ORIGINS=http://localhost:8082`.
+
+## App Store release
+
+```bash
+eas build -p ios --profile production   # App Store build, build number bumps itself
+eas submit -p ios --profile production  # uploads the latest build to App Store Connect
+```
+
+- `preview` (internal, registered iPhones only) and `production` (App Store) both point at the
+  Render API.
+- `docs/` is served by GitHub Pages: `index.html` is the support URL and `privacidad.html` the
+  privacy policy URL that App Store Connect asks for.
+- Apple's reviewer can use "Ver la app con datos de ejemplo" or a review account given in the
+  review notes (never commit its password).
