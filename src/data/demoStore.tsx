@@ -15,11 +15,17 @@ import type { Order } from '@/domain/orders';
 import { computeTrip, type StockItem, type Trip } from '@/domain/trips';
 
 import { buildDemoData, type DemoData } from './demo';
-import { StoreContext, type CustomerChanges, type StoreValue } from './store';
+import { StoreContext, type CustomerChanges, type Features, type StoreValue } from './store';
+
+/**
+ * The demo shows exactly what a real account gets (same flags as serverStore). App Review
+ * rejects features shown in a demo that users cannot use (guidelines 2.1 and 2.3).
+ */
+const DEMO_FEATURES: Features = { purchases: false, orders: false };
 
 /**
  * In-memory store with sample data at the real business scale. Used to show the app (to other
- * sellers too) without an account; every feature is on. Nothing is saved.
+ * sellers too) without an account, with the same features as a real account. Nothing is saved.
  */
 type Action =
   | { type: 'addPayment'; saleId: string; amount: Cents; method: PaymentMethod; date: LocalDate }
@@ -169,12 +175,12 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       voidedPayments: state.voidedPayments,
       sales,
       trips,
-      available,
-      orders: state.orders.filter((o) => !o.saleId),
+      available: DEMO_FEATURES.purchases ? available : [],
+      orders: DEMO_FEATURES.orders ? state.orders.filter((o) => !o.saleId) : [],
       notes: state.notes,
       agenda: [...state.agenda].reverse(),
       mode: 'demo',
-      features: { purchases: true, orders: true },
+      features: DEMO_FEATURES,
       account: { email: 'demo@donti.mx', businessName: 'DONTi (demo)' },
       refresh: async () => {},
       addPayment: async (saleId, amount, method) => dispatch({ type: 'addPayment', saleId, amount, method, date: today }),

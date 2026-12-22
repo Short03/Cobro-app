@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/api/errors';
 import { useSession } from '@/api/session';
+import { openWebPage, PRIVACY_URL } from '@/components/links';
 import { Button, Card, Label, Segmented, useText } from '@/components/ui';
 import { makeStyles, radius, space, useColors } from '@/theme';
 
@@ -94,6 +95,10 @@ export default function SignInScreen() {
       <Pressable accessibilityRole="button" onPress={enterDemo} style={styles.demo}>
         <Text style={styles.demoText}>Ver la app con datos de ejemplo</Text>
       </Pressable>
+
+      <Pressable accessibilityRole="link" onPress={() => openWebPage(PRIVACY_URL)} style={styles.privacy}>
+        <Text style={styles.privacyText}>Aviso de privacidad</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -108,5 +113,7 @@ const useStyles = makeStyles((colors) => ({
   },
   error: { fontSize: 15, color: colors.danger, lineHeight: 21 },
   demo: { alignSelf: 'center', paddingVertical: space.md, paddingHorizontal: space.lg },
+  privacy: { alignSelf: 'center', paddingVertical: space.sm, paddingHorizontal: space.lg },
+  privacyText: { fontSize: 14, color: colors.muted, textDecorationLine: 'underline' },
   demoText: { fontSize: 15, fontWeight: '600', color: colors.primaryText },
 }));

@@ -29,6 +29,8 @@ const ICONS = {
   chevronUp: { ios: 'chevron.up', android: 'expand_less' },
   box: { ios: 'shippingbox.fill', android: 'inventory_2' },
   note: { ios: 'note.text', android: 'sticky_note_2' },
+  help: { ios: 'questionmark.circle', android: 'help' },
+  privacy: { ios: 'hand.raised', android: 'privacy_tip' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
